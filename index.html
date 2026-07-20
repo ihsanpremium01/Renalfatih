@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sang Penakluk Teratai - Hardcore 3x Edition</title>
+    <style>
+        body { 
+            margin: 0; 
+            overflow: hidden; 
+            background: radial-gradient(circle at center, #0f2027 0%, #203a43 50%, #2c5364 100%); 
+            color: #ffffff; 
+            font-family: 'Cinzel', 'Segoe UI', Tahoma, sans-serif; 
+            user-select: none; 
+            -webkit-user-select: none; 
+        }
+        canvas { display: block; }
+        
+        .ui-container { 
+            position: absolute; top: 12px; left: 15px; right: 15px; 
+            display: flex; justify-content: space-between; align-items: flex-start;
+            font-size: 0.85em; font-weight: bold; 
+            text-shadow: 0px 0px 6px rgba(0,255,255,0.8); 
+            pointer-events: none; z-index: 5;
+        }
+        .ui-box { 
+            background: linear-gradient(135deg, rgba(0, 40, 60, 0.85), rgba(0, 10, 20, 0.95)); 
+            padding: 5px 10px; 
+            border: 1.5px solid #00ffff; 
+            border-radius: 8px; 
+            box-shadow: 0 0 10px rgba(0, 255, 255, 0.4); 
+            margin-bottom: 3px; 
+            backdrop-filter: blur(5px);
+            white-space: nowrap;
+        }
+        
+        .game-controls-top { 
+            position: absolute; top: 75px; right: 20px; 
+            display: flex; gap: 8px; z-index: 6; pointer-events: auto;
+        }
+        .btn-control-top { 
+            background: linear-gradient(to bottom, #191970, #00008b); 
+            border: 2px solid #00ffff; color: #fff; padding: 4px 12px; 
+            border-radius: 8px; font-weight: bold; cursor: pointer; 
+            box-shadow: 0 0 10px cyan; font-size: 0.75em;
+            text-shadow: 0 0 5px white;
+            transition: 0.2s;
+        }
+        .btn-control-top:hover { background: #00ffff; color: #000; box-shadow: 0 0 15px #00ffff; }
+
+        .joystick-container { 
+            display: none; position: absolute; bottom: 25px; left: 30px; 
+            width: 120px; height: 120px; border-radius: 50%; 
+            background: radial-gradient(circle, rgba(0,255,255,0.1) 0%, rgba(0,0,0,0.4) 80%); 
+            border: 2px solid rgba(0,255,255,0.4); 
+            box-shadow: 0 0 20px rgba(0,255,255,0.2);
+            z-index: 5; pointer-events: auto; touch-action: none;
+        }
+        .joystick-knob { 
+            position: absolute; top: 32px; left: 32px; width: 52px; height: 52px; 
+            border-radius: 50%; background: radial-gradient(circle, #00ffff 0%, #008b8b 100%); 
+            box-shadow: 0 0 15px cyan, inset 0 0 8px white; pointer-events: none;
+        }
+
+        .skills-ui { position: absolute; bottom: 20px; right: 25px; display: flex; gap: 15px; z-index: 5; align-items: flex-end; pointer-events: auto;}
+        .skill-btn { 
+            width: 65px; height: 65px; 
+            background: linear-gradient(145deg, #102030, #050b10); 
+            border: 3px solid #00ffff; border-radius: 50%; 
+            text-align: center; box-shadow: 0 0 20px rgba(0,255,255,0.5); 
+            display: flex; flex-direction: column; justify-content: center; align-items: center; 
+            font-weight: bold; font-size: 0.9em; cursor: pointer; touch-action: manipulation;
+            color: #e0f7fa; text-shadow: 0 0 5px cyan;
+        }
+        .skill-btn.cooldown { border-color: #ff4d4d; box-shadow: 0 0 15px rgba(255,0,0,0.7); color: #888; }
+        
+        .attack-btn { 
+            width: 80px; height: 80px; 
+            background: radial-gradient(circle, #ff4d4d 0%, #b30000 70%, #660000 100%); 
+            border: 4px solid gold; border-radius: 50%; 
+            text-align: center; box-shadow: 0 0 25px rgba(255,215,0,0.8); 
+            display: flex; justify-content: center; align-items: center; 
+            font-weight: bold; font-size: 1.1em; color: white; 
+            cursor: pointer; touch-action: manipulation;
+            text-shadow: 0 0 8px black;
+        }
+        .attack-btn.active { transform: scale(0.92); filter: brightness(1.2); }
+
+        #respawnMsg { 
+            position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%); 
+            font-size: 2.2em; color: #ff4d4d; text-shadow: 0 0 20px red, 0 0 10px white; 
+            display: none; font-weight: bold; z-index: 6; text-align: center;
+        }
+        
+        #openingScreen, #deviceScreen, #gameOverScreen { 
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%; 
+            background: linear-gradient(135deg, rgba(5,15,25,0.95), rgba(0,5,10,0.98)); 
+            display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 10; 
+            text-align: center; padding: 20px; box-sizing: border-box;
+        }
+        #deviceScreen, #gameOverScreen { display: none; }
+
+        #countdownOverlay { 
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); 
+            font-size: 8em; color: #00ffff; text-shadow: 0 0 40px cyan, 0 0 20px white; 
+            display: none; z-index: 9; font-weight: bold;
+        }
+        
+        .btn-start { 
+            padding: 12px 35px; font-size: 1.3em; font-weight: bold; 
+            background: linear-gradient(to right, #008b8b, #00ffff); 
+            color: #000; border: 2px solid white; border-radius: 12px; 
+            cursor: pointer; box-shadow: 0 0 25px cyan; margin-top: 15px; 
+            transition: 0.3s;
+        }
+        .btn-start:hover { transform: scale(1.05); box-shadow: 0 0 35px #00ffff; }
+
+        .input-name {
+            padding: 12px 20px; font-size: 1.2em; border-radius: 10px; border: 2px solid #00ffff;
+            background: rgba(0,0,0,0.6); color: white; text-align: center; outline: none; margin: 15px 0;
+            box-shadow: 0 0 10px cyan; width: 250px;
+        }
+
+        .kda-board { 
+            background: linear-gradient(145deg, #0a192f, #020c1b); 
+            border: 3px solid gold; border-radius: 20px; padding: 25px; 
+            text-align: center; box-shadow: 0 0 40px rgba(255,215,0,0.6); 
+            font-size: 1.1em; width: 320px;
+        }
+        .kda-board h1 { margin-top: 0; color: gold; text-shadow: 0 0 15px orange; font-size: 1.8em; }
+        .kda-row { display: flex; justify-content: space-between; margin: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.2); padding-bottom: 5px;}
+        
+        .btn-wa {
+            background: linear-gradient(to right, #25d366, #128c7e);
+            color: white; border: 2px solid #fff; box-shadow: 0 0 20px #25d366;
+        }
+
+        #orientationWarning { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; z-index: 9999; justify-content: center; align-items: center; text-align: center; padding: 20px; font-size: 1.5em; color: #00ffff;}
+        @media screen and (orientation: portrait) { #orientationWarning { display: flex; } }
+    </style>
+</head>
+<body>
+    <div id="orientationWarning">Putar perangkatmu ke mode Lanskap (Horizontal) untuk pengalaman visual maksimal!</div>
+
+    <div id="openingScreen">
+        <h1 style="color:#00ffff; text-shadow:0 0 25px cyan, 0 0 10px white; font-size:2.2em; margin-bottom: 10px;">SANG PENAKLUK TERATAI</h1>
+        <p style="font-size: 1em; color: #e2e8f0; max-width: 600px; line-height: 1.6; margin-bottom: 20px;">
+            Game ini dibuat oleh <b style="color:gold;">IHSAN NUR HIDAYAT</b> untuk menggambarkan sang buah hati tercinta yang berarti <b>Sang Penakluk</b> dengan keindahan kelopak bunga teratai.
+        </p>
+        <p style="font-size: 0.95em; color: #00ffff; margin-bottom: 5px;">Masukkan Nama Ksatria / Pemain:</p>
+        <input type="text" id="playerNameInput" class="input-name" placeholder="Nama Kamu..." value="Ksatria Ren">
+        <br>
+        <button class="btn-start" onclick="goToDeviceSelection()">LANJUTKAN</button>
+    </div>
+
+    <div id="deviceScreen">
+        <h1 style="color:#00ffff; text-shadow:0 0 25px cyan; font-size:2.2em; margin-bottom: 10px;">PILIH KONTROL</h1>
+        <p style="font-size: 0.95em; color: #a0aec0; margin-bottom: 20px;">Halo <span id="displayName" style="color: gold; font-weight: bold;"></span>, pilih perangkat yang kamu gunakan:</p>
+        <div style="display: flex; gap: 20px;">
+            <button class="btn-start" onclick="selectMode('pc')">PC (Keyboard)</button>
+            <button class="btn-start" onclick="selectMode('mobile')">MOBILE (Touch)</button>
+        </div>
+    </div>
+
+    <div id="countdownOverlay">3</div>
+
+    <div id="gameOverScreen" style="display: none;">
+        <div class="kda-board">
+            <h1 id="endTitle">VICTORY</h1>
+            <p id="endSubtitle" style="font-size:0.8em; color:#00ffff;">Laporan Performa</p>
+            
+            <div class="kda-row" style="background:rgba(255,215,0,0.15); padding: 6px; border-radius:8px; border: 1px solid gold;">
+                <span style="color:gold; font-weight:bold;">TOTAL SKOR</span>
+                <strong id="endFinalPoint" style="color: gold; font-size:1.3em;">0</strong>
+            </div>
+            
+            <div class="kda-row"><span>Pemain</span><strong id="endPlayerName" style="color: cyan;">-</strong></div>
+            <div class="kda-row"><span>Tower Takluk</span><strong id="endTowers" style="color: orange;">0 / 10</strong></div>
+            <div class="kda-row"><span>Kills (Musuh)</span><strong id="endKills" style="color: #00ffaa;">0</strong></div>
+            <div class="kda-row"><span>Sisa Waktu</span><strong id="endTimeLeft" style="color: #00ffff;">00:00</strong></div>
+            
+            <button class="btn-start btn-wa" onclick="shareToWhatsApp()" style="font-size: 1em; margin-top:12px; width: 100%;">SHARE KE WHATSAPP 📱</button>
+            <button class="btn-start" onclick="location.reload()" style="font-size: 0.9em; margin-top:8px; width: 100%; background: #333; color: white;">MAIN LAGI</button>
+        </div>
+    </div>
+
+    <div class="game-controls-top">
+        <button class="btn-control-top" onclick="restartGame()">RESTART</button>
+        <button class="btn-control-top" onclick="location.reload()">MENU</button>
+    </div>
+
+    <div class="ui-container">
+        <div>
+            <div class="ui-box" id="playerHP">HP: 250 / 250</div>
+            <div class="ui-box" id="playerLives" style="border-color: gold; color: gold;">Nyawa: ❤️ 5/5</div>
+        </div>
+        <div style="text-align: center;">
+            <div class="ui-box" id="globalMatchTimer" style="border-color: #00ffff; font-size: 1em; color: #00ffff;">Waktu: 10:00</div>
+            <div class="ui-box" id="towerZoneTimer" style="border-color: orange; display:none; color: orange;">Batas Tower: 00:30</div>
+        </div>
+        <div>
+            <div class="ui-box" id="towerStatus" style="border-color: orange;">Tower: 0 / 10</div>
+            <div class="ui-box" id="scorePreview" style="border-color: gold; color: gold;">Poin: 0</div>
+        </div>
+    </div>
+    
+    <div id="joystickZone" class="joystick-container">
+        <div id="joystickKnob" class="joystick-knob"></div>
+    </div>
+
+    <div class="skills-ui">
+        <div id="btnSkill2" class="skill-btn">
+            <span>[E]</span>
+            <small id="cdSkill2" style="font-size:0.55em; color: #00ffff;">READY</small>
+        </div>
+        <div id="btnUlt" class="skill-btn" style="border-color: gold; box-shadow: 0 0 15px gold;">
+            <span style="color: gold;">[R] ULT</span>
+            <small id="cdUlt" style="font-size:0.55em; color: gold;">READY</small>
+        </div>
+        <div id="btnAttack" class="attack-btn">ATK</div>
+    </div>
+
+    <div id="instructionsPC" style="display:none; position:absolute; bottom:15px; left:20px; font-size:0.85em; background:rgba(0,15,30,0.85); padding:8px 12px; border-radius:8px; border:1px solid #00ffff; z-index:5; pointer-events:none;">
+        Gerak: <b>W,A,S,D</b> | Tahan ATK: <b>Spasi</b> | Stun [E]: <b>E</b> | Ulti Lotus [R]: <b>R</b>
+    </div>
+
+    <div id="respawnMsg">GUGUR!<br><span style="font-size: 0.5em" id="respawnTimer">Respawn 3...</span></div>
+    <canvas id="gameCanvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+        function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+        window.addEventListener('resize', resizeCanvas); resizeCanvas();
+
+        let playerName = "Ksatria Ren";
+        let controlMode = 'pc'; 
+
+        function goToDeviceSelection() {
+            let inputVal = document.getElementById("playerNameInput").value.trim();
+            if (inputVal !== "") playerName = inputVal;
+            document.getElementById("displayName").innerText = playerName;
+            document.getElementById("openingScreen").style.display = 'none';
+            document.getElementById("deviceScreen").style.display = 'flex';
+        }
+
+        function selectMode(mode) {
+            controlMode = mode;
+            document.getElementById('deviceScreen').style.display = 'none';
+            if (controlMode === 'mobile') {
+                document.getElementById('joystickZone').style.display = 'block';
+            } else {
+                document.getElementById('instructionsPC').style.display = 'block';
+            }
+            startCountdown();
+        }
+
+        let audioCtx;
+        function initAudio() { if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+        function playSound(type) {
+            if(!audioCtx) return;
+            const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            let now = audioCtx.currentTime;
+            if (type === 'shoot') { osc.type = 'sine'; osc.frequency.setValueAtTime(800, now); osc.frequency.exponentialRampToValueAtTime(300, now + 0.1); gain.gain.setValueAtTime(0.2, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1); osc.start(now); osc.stop(now + 0.1); } 
+            else if (type === 'shoot_heavy') { osc.type = 'sawtooth'; osc.frequency.setValueAtTime(600, now); osc.frequency.exponentialRampToValueAtTime(100, now + 0.2); gain.gain.setValueAtTime(0.3, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2); osc.start(now); osc.stop(now + 0.2); }
+            else if (type === 'hit') { osc.type = 'square'; osc.frequency.setValueAtTime(100, now); osc.frequency.exponentialRampToValueAtTime(40, now + 0.1); gain.gain.setValueAtTime(0.3, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1); osc.start(now); osc.stop(now + 0.1); }
+            else if (type === 'ult') { osc.type = 'triangle'; osc.frequency.setValueAtTime(400, now); osc.frequency.linearRampToValueAtTime(200, now + 0.4); gain.gain.setValueAtTime(0.4, now); gain.gain.linearRampToValueAtTime(0.01, now + 0.4); osc.start(now); osc.stop(now + 0.4); }
+        }
+
+        let gameState = 'START';
+        let countdownVal = 3;
+        let matchStats = { kills: 0, deaths: 0, towers: 0, score: 0 };
+
+        const TOTAL_TOWERS = 10;
+        const TOWER_SPACING = 450;
+        const WORLD_WIDTH = 800 + (TOTAL_TOWERS + 1) * TOWER_SPACING;
+        
+        let cameraX = 0; let frames = 0;
+        let playerLevel = 1; let enemyLevel = 1;
+
+        const playerImg = new Image(); playerImg.src = 'ren.png'; 
+        let imageLoaded = false; playerImg.onload = () => imageLoaded = true;
+        
+        const player = { 
+            x: 200, y: canvas.height / 2, width: 60, height: 90, speed: 8, 
+            hp: 250, maxHp: 250, lives: 5, maxLives: 5, 
+            isDead: false, deathTimer: 0 
+        };
+
+        let globalMatchTime = 600; 
+        let matchTimerInterval = null;
+
+        let activeTowerIndex = 0;
+        let currentTowerTimeLeft = 0;
+        let isTowerTimerRunning = false;
+
+        let gateYOffset = 0;
+        let projectiles = []; let enemyProjectiles = []; let enemies = []; 
+        let particles = []; let shockwaves = []; let hpPacks = [];
+        let towers = [];
+
+        // --- SKALA KESULITAN 3X LIPAT (Awal Sangat Mudah, Tower 10 Sangat Ekstrem) ---
+        function generate10Towers() {
+            towers = [];
+            for (let i = 1; i <= TOTAL_TOWERS; i++) {
+                let isFinalBase = (i === TOTAL_TOWERS);
+                // Waktu tower 1 sangat longgar (45s), tower 10 sangat ketat (hanya 10 detik!)
+                let towerTimeLimit = Math.floor(50 - (i * 4));
+                // HP tower awal tipis, tower ke-10 sangat-sangat tebal (eksponensial 3x lipat)
+                let hpScaled = Math.floor(50 * Math.pow(2.2, i - 1));
+
+                towers.push({
+                    id: i,
+                    x: 700 + (i * TOWER_SPACING),
+                    y: canvas.height/2 - (isFinalBase ? 130 : 70),
+                    w: isFinalBase ? 150 : 80,
+                    h: isFinalBase ? 260 : 140,
+                    hp: hpScaled,
+                    maxHp: hpScaled,
+                    isBase: isFinalBase,
+                    color: isFinalBase ? "#ff8c00" : `hsl(${360 - (i * 25)}, 80%, 40%)`,
+                    timeLimit: towerTimeLimit,
+                    destroyed: false
+                });
+            }
+        }
+        generate10Towers();
+
+        const trees = [];
+        for(let i=0; i<60; i++) {
+            let tx = Math.random() * WORLD_WIDTH;
+            let ty = Math.random() < 0.5 ? Math.random() * (window.innerHeight/2 - 120) : window.innerHeight/2 + 120 + Math.random() * (window.innerHeight/2 - 120);
+            trees.push({x: tx, y: ty, size: Math.random() * 30 + 25, color: Math.random() > 0.5 ? '#134e5e' : '#203a43'});
+        }
+
+        let lastShotTime = 0; 
+        const FIRE_COOLDOWN = 180; 
+        let isAttacking = false;
+
+        let basicAttackStack = 0; 
+        let lastStunTime = 0; const STUN_CD = 4000; 
+        let lastUltTime = 0; const ULT_CD = 8000;    
+
+        const keys = {};
+        window.addEventListener("keydown", (e) => { 
+            keys[e.key.toLowerCase()] = true; 
+            initAudio(); 
+            if (controlMode === 'pc') {
+                if (e.key === ' ' || e.code === 'Space') isAttacking = true;
+                if (e.key.toLowerCase() === 'e') triggerStun();
+                if (e.key.toLowerCase() === 'r') triggerUltimate();
+            }
+        });
+        window.addEventListener("keyup", (e) => {
+            keys[e.key.toLowerCase()] = false;
+            if (controlMode === 'pc' && (e.key === ' ' || e.code === 'Space')) isAttacking = false;
+        });
+
+        let joystickActive = false;
+        let joystickData = { x: 0, y: 0 };
+        const joyZone = document.getElementById("joystickZone");
+        const joyKnob = document.getElementById("joystickKnob");
+
+        joyZone.addEventListener("pointerdown", (e) => { joystickActive = true; updateJoystick(e); });
+        window.addEventListener("pointermove", (e) => { if (joystickActive) updateJoystick(e); });
+        window.addEventListener("pointerup", () => { 
+            joystickActive = false; joystickData = { x: 0, y: 0 }; 
+            joyKnob.style.transform = `translate(0px, 0px)`;
+        });
+
+        function updateJoystick(e) {
+            const rect = joyZone.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+            let dx = e.clientX - centerX; let dy = e.clientY - centerY;
+            let dist = Math.sqrt(dx*dx + dy*dy); let maxDist = 40;
+            if (dist > maxDist) { dx = (dx / dist) * maxDist; dy = (dy / dist) * maxDist; }
+            joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+            joystickData.x = dx / maxDist; joystickData.y = dy / maxDist;
+        }
+
+        const btnAttack = document.getElementById("btnAttack");
+        btnAttack.addEventListener("pointerdown", (e) => { e.preventDefault(); isAttacking = true; btnAttack.classList.add("active"); });
+        window.addEventListener("pointerup", () => { isAttacking = false; btnAttack.classList.remove("active"); });
+
+        document.getElementById("btnSkill2").addEventListener("pointerdown", () => { triggerStun(); });
+        document.getElementById("btnUlt").addEventListener("pointerdown", () => { triggerUltimate(); });
+
+        function startCountdown() {
+            initAudio();
+            gameState = 'COUNTDOWN';
+            document.getElementById('countdownOverlay').style.display = 'block';
+            let cdInterval = setInterval(() => {
+                countdownVal--;
+                if (countdownVal > 0) {
+                    document.getElementById('countdownOverlay').innerText = countdownVal;
+                } else if (countdownVal === 0) {
+                    document.getElementById('countdownOverlay').innerText = "FIGHT!";
+                    playSound('ult');
+                } else {
+                    clearInterval(cdInterval);
+                    document.getElementById('countdownOverlay').style.display = 'none';
+                    gameState = 'PLAYING';
+                    startGlobalTimer();
+                }
+            }, 1000);
+        }
+
+        function startGlobalTimer() {
+            if (matchTimerInterval) clearInterval(matchTimerInterval);
+            matchTimerInterval = setInterval(() => {
+                if (gameState === 'PLAYING') {
+                    globalMatchTime--;
+                    if (globalMatchTime <= 0) {
+                        globalMatchTime = 0;
+                        triggerGameOver("WAKTU HABIS!");
+                    }
+                }
+            }, 1000);
+        }
+
+        function calculateFinalPoints() {
+            let towerScore = (matchStats.towers / TOTAL_TOWERS) * 7000;
+            let kdaBalance = matchStats.kills - (matchStats.deaths * 2);
+            let kdaScore = Math.max(0, Math.min(2000, kdaBalance * 50));
+            let timeBonus = Math.floor((globalMatchTime / 600) * 1000);
+            let total = Math.floor(towerScore + kdaScore + timeBonus);
+            return Math.min(10000, Math.max(1, total));
+        }
+
+        function triggerGameOver(reasonTitle) {
+            gameState = 'GAMEOVER';
+            if (matchTimerInterval) clearInterval(matchTimerInterval);
+            document.getElementById('gameOverScreen').style.display = 'flex';
+            if (reasonTitle) document.getElementById('endTitle').innerText = reasonTitle;
+            
+            let finalPts = calculateFinalPoints();
+            document.getElementById('endFinalPoint').innerText = finalPts.toLocaleString();
+            document.getElementById('endPlayerName').innerText = playerName;
+            document.getElementById('endTowers').innerText = `${matchStats.towers} / ${TOTAL_TOWERS}`;
+            document.getElementById('endKills').innerText = matchStats.kills;
+            document.getElementById('endDeaths').innerText = `${matchStats.deaths} (Sisa: ${player.lives})`;
+            
+            let m = Math.floor(globalMatchTime / 60);
+            let s = globalMatchTime % 60;
+            document.getElementById('endTimeLeft').innerText = `${m}:${s < 10 ? '0' : ''}${s}`;
+        }
+
+        function shareToWhatsApp() {
+            let finalPts = calculateFinalPoints();
+            let text = `🌸 *SANG PENAKLUK TERATAI* 🌸%0A*Karya Ihsan Nur Hidayat*%0A%0A` +
+                       `👤 *Ksatria:* ${playerName}%0A` +
+                       `🏆 *Skor Tertinggi:* ${finalPts}/10.000%0A` +
+                       `🏰 *Tower Dikuasai:* ${matchStats.towers}/10%0A` +
+                       `⚔️ *Musuh Dibasmi:* ${matchStats.kills} Kills%0A` +
+                       `❤️ *Sisa Nyawa:* ${player.lives}/5%0A%0A` +
+                       `Berani taklukkan rekor skor saya? Ayo mainkan!`;
+            let waUrl = `https://api.whatsapp.com/send?text=${text}`;
+            window.open(waUrl, '_blank');
+        }
+
+        function restartGame() {
+            player.hp = player.maxHp;
+            player.lives = 5;
+            player.isDead = false;
+            player.x = 200;
+            player.y = canvas.height / 2;
+            matchStats = { kills: 0, deaths: 0, towers: 0, score: 0 };
+            globalMatchTime = 600; 
+            activeTowerIndex = 0;
+            generate10Towers();
+            projectiles = []; enemyProjectiles = []; enemies = []; hpPacks = []; shockwaves = [];
+            document.getElementById('respawnMsg').style.display = 'none';
+            document.getElementById('gameOverScreen').style.display = 'none';
+            if (gameState === 'GAMEOVER') {
+                gameState = 'PLAYING';
+                startGlobalTimer();
+            }
+        }
+
+        function createParticles(x, y, color, amount) { 
+            for (let i = 0; i < amount; i++) {
+                particles.push({ 
+                    x: x, y: y, 
+                    vx: (Math.random() - 0.5) * 10, 
+                    vy: (Math.random() - 0.5) * 10, 
+                    radius: Math.random() * 4 + 1.5, 
+                    color: color, alpha: 1, 
+                    decay: 0.04 
+                }); 
+            } 
+        }
+
+        function createShockwave(x, y, color, maxRadius) {
+            shockwaves.push({ x: x, y: y, radius: 10, maxRadius: maxRadius, color: color, alpha: 1, speed: 14 });
+        }
+
+        function levelUp() {
+            playerLevel++; enemyLevel++;
+            player.maxHp += 40; player.hp = player.maxHp; 
+            playSound('ult');
+            createParticles(player.x + player.width/2, player.y + player.height/2, "#00ffaa", 25);
+            createShockwave(player.x + player.width/2, player.y + player.height/2, "#00ffff", 220);
+        }
+
+        function triggerAttack() {
+            if (gameState !== 'PLAYING' || player.isDead) return;
+            let now = Date.now();
+            if (now - lastShotTime >= FIRE_COOLDOWN) {
+                basicAttackStack++;
+                let isEnhanced = (basicAttackStack % 3 === 0);
+                let pX = player.x + player.width; let pY = player.y + (player.height / 2);
+                
+                let randomAngle = Math.random() * Math.PI * 2;
+                let windSpeed = Math.random() * 2 + 1;
+
+                projectiles.push({ 
+                    x: pX, y: pY, 
+                    vx: Math.cos(randomAngle) * windSpeed,
+                    vy: Math.sin(randomAngle) * windSpeed,
+                    speed: isEnhanced ? 18 : 15, 
+                    radius: isEnhanced ? 20 : 13, 
+                    type: isEnhanced ? 'enhanced' : 'basic', 
+                    damage: isEnhanced ? 35 : 14, 
+                    age: 0,
+                    homingDelay: 25
+                }); 
+
+                if (isEnhanced) playSound('shoot_heavy');
+                else playSound('shoot');
+
+                lastShotTime = now;
+            }
+        }
+
+        function triggerStun() {
+            if (gameState !== 'PLAYING' || player.isDead) return;
+            let now = Date.now();
+            if (now - lastStunTime >= STUN_CD) {
+                lastStunTime = now; playSound('hit');
+                createParticles(player.x + player.width/2, player.y + player.height/2, "cyan", 30);
+                createShockwave(player.x + player.width/2, player.y + player.height/2, "cyan", 350);
+                for(let e of enemies) { if (e.x > cameraX && e.x < cameraX + canvas.width) e.stunnedUntil = now + 3500; }
+                for(let t of towers) { if (!t.destroyed && t.x > cameraX && t.x < cameraX + canvas.width) t.stunnedUntil = now + 3500; }
+            }
+        }
+
+        function triggerUltimate() {
+            if (gameState !== 'PLAYING' || player.isDead) return;
+            let now = Date.now();
+            if (now - lastUltTime >= ULT_CD) {
+                lastUltTime = now; 
+                playSound('ult');
+                let pX = player.x + player.width; 
+                let pY = player.y + (player.height / 2);
+                createShockwave(pX, pY, "gold", 500); 
+                
+                for (let i = 0; i < 5; i++) {
+                    let randomAngle = Math.random() * Math.PI * 2;
+                    projectiles.push({ 
+                        x: pX, y: pY + ((i - 2) * 30), 
+                        vx: Math.cos(randomAngle) * 1,
+                        vy: Math.sin(randomAngle) * 1,
+                        speed: 4, 
+                        radius: 26, 
+                        type: 'ultimate', 
+                        damage: 250, 
+                        age: 0,
+                        homingDelay: 30
+                    });
+                }
+            }
+        }
+
+        function handlePlayerAction() {
+            if (gameState !== 'PLAYING' || player.isDead) return; 
+
+            if (controlMode === 'pc') {
+                if ((keys["arrowup"] || keys["w"]) && player.y > 0) player.y -= player.speed;
+                if ((keys["arrowdown"] || keys["s"]) && player.y + player.height < canvas.height) player.y += player.speed;
+                if ((keys["arrowleft"] || keys["a"]) && player.x > 0) player.x -= player.speed;
+                if ((keys["arrowright"] || keys["d"]) && player.x + player.width < WORLD_WIDTH) player.x += player.speed;
+            } else if (controlMode === 'mobile' && joystickActive) {
+                player.x += joystickData.x * player.speed;
+                player.y += joystickData.y * player.speed;
+                if (player.x < 0) player.x = 0;
+                if (player.x > WORLD_WIDTH) player.x = WORLD_WIDTH;
+                if (player.y < 0) player.y = 0;
+                if (player.y > canvas.height) player.y = canvas.height;
+            }
+
+            if (isAttacking) triggerAttack();
+
+            cameraX = player.x - canvas.width / 3;
+            if (cameraX < 0) cameraX = 0;
+            if (cameraX > WORLD_WIDTH - canvas.width) cameraX = WORLD_WIDTH - canvas.width;
+
+            for(let i = hpPacks.length - 1; i >= 0; i--) {
+                let pack = hpPacks[i];
+                let dist = Math.sqrt(Math.pow(pack.x - (player.x+player.width/2), 2) + Math.pow(pack.y - (player.y+player.height/2), 2));
+                if (dist < pack.radius + 30) {
+                    player.hp = Math.min(player.maxHp, player.hp + 50 * playerLevel);
+                    playSound('hit'); createParticles(pack.x, pack.y, "#00ffaa", 20); hpPacks.splice(i, 1);
+                }
+            }
+        }
+
+        function handleRespawn() {
+            if (player.isDead) {
+                document.getElementById("respawnMsg").style.display = "block";
+                player.deathTimer -= 1;
+                
+                if (player.lives <= 0) {
+                    triggerGameOver("PERMAINAN GAGAL! (NYAWA HABIS)");
+                    return;
+                }
+
+                document.getElementById("respawnTimer").innerText = `Sisa Nyawa: ❤️ ${player.lives}\nRespawn dalam ${Math.ceil(player.deathTimer / 60)}...`;
+                
+                if (player.deathTimer <= 0) {
+                    player.isDead = false; 
+                    player.hp = player.maxHp;
+                    let safeX = 200;
+                    if (activeTowerIndex > 0) safeX = towers[activeTowerIndex - 1].x + 200;
+                    player.x = safeX; 
+                    player.y = canvas.height / 2;
+                    document.getElementById("respawnMsg").style.display = "none";
+                    createShockwave(player.x, player.y, "cyan", 250);
+                }
+            }
+        }
+
+        function updateEnvironment() {
+            if (gameState !== 'PLAYING') return;
+            if (frames % 250 === 0) hpPacks.push({ x: cameraX + 100 + Math.random() * (canvas.width - 200), y: 100 + Math.random() * (canvas.height - 200), radius: 15 });
+
+            let activeTower = towers.find(t => !t.destroyed);
+            if (activeTower) {
+                activeTowerIndex = towers.indexOf(activeTower);
+                let distToActiveTower = activeTower.x - player.x;
+
+                if (player.x > activeTower.x - 40) {
+                    player.x = activeTower.x - 40;
+                }
+
+                if (distToActiveTower < 600 && !player.isDead) {
+                    if (!isTowerTimerRunning) {
+                        isTowerTimerRunning = true;
+                        currentTowerTimeLeft = activeTower.timeLimit;
+                    }
+                }
+
+                if (isTowerTimerRunning && frames % 60 === 0) {
+                    currentTowerTimeLeft--;
+                    if (currentTowerTimeLeft <= 0) {
+                        createShockwave(activeTower.x, activeTower.y, "red", 500);
+                        player.hp = 0;
+                        player.isDead = true;
+                        player.deathTimer = 180;
+                        player.lives--;
+                        matchStats.deaths++;
+                        isTowerTimerRunning = false;
+                    }
+                }
+            } else {
+                isTowerTimerRunning = false;
+            }
+
+            // --- SKALA KESULITAN EKSTRIM PADA TOWER AKHIR ---
+            let enemySpawnRate = activeTowerIndex >= 7 ? 60 : 140; 
+            if (frames % enemySpawnRate === 0 && enemies.length < 15) {
+                let spawnX = WORLD_WIDTH - 200;
+                if (activeTower) spawnX = activeTower.x + 300;
+                enemies.push({ x: spawnX, y: canvas.height/2 + (Math.random()-0.5)*300, width: 38, height: 28, hp: 25 + (activeTowerIndex * 25), speed: 1.8 + (activeTowerIndex * 0.3), stunnedUntil: 0 }); 
+            }
+
+            let now = Date.now();
+            for (let i = enemies.length - 1; i >= 0; i--) {
+                let e = enemies[i];
+                if (now < e.stunnedUntil) continue;
+                if (!player.isDead && Math.abs(e.x - player.x) < 500) { 
+                    let angle = Math.atan2((player.y + player.height/2) - (e.y + e.height/2), (player.x + player.width/2) - (e.x + e.width/2)); 
+                    e.x += Math.cos(angle) * e.speed; e.y += Math.sin(angle) * e.speed; 
+                } else { e.x -= e.speed; }
+
+                if (!player.isDead && e.x < player.x + player.width && e.x + e.width > player.x && e.y < player.y + player.height && e.y + e.height > player.y) {
+                    let contactDamage = activeTowerIndex >= 7 ? 5.0 : 1.0; 
+                    player.hp -= contactDamage; 
+                    if (player.hp <= 0 && !player.isDead) { 
+                        player.isDead = true; 
+                        player.deathTimer = 180; 
+                        player.lives--;
+                        matchStats.deaths++; 
+                    } 
+                }
+            }
+
+            if (frames % 80 === 0 && !player.isDead) { 
+                for (let t of towers) {
+                    if (!t.destroyed && now >= (t.stunnedUntil || 0) && Math.abs(t.x - player.x) < 600) {
+                        let angle = Math.atan2((player.y + player.height/2) - (t.y + t.h/2), (player.x + player.width/2) - (t.x + t.w/2));
+                        let towerBulletSpeed = t.id >= 8 ? 9 : 5; 
+                        enemyProjectiles.push({ x: t.x + t.w/2, y: t.y + t.h/2, vx: Math.cos(angle) * towerBulletSpeed, vy: Math.sin(angle) * towerBulletSpeed, radius: 8 });
+                    }
+                }
+            }
+
+            for (let i = enemyProjectiles.length - 1; i >= 0; i--) {
+                let ep = enemyProjectiles[i]; ep.x += ep.vx; ep.y += ep.vy;
+                if (!player.isDead && Math.sqrt(Math.pow(ep.x - (player.x+player.width/2), 2) + Math.pow(ep.y - (player.y+player.height/2), 2)) < 30) {
+                    let bulletDamage = activeTowerIndex >= 7 ? 50 : 15;
+                    player.hp -= bulletDamage; playSound('hit');
+                    enemyProjectiles.splice(i, 1);
+                    if (player.hp <= 0 && !player.isDead) { 
+                        player.isDead = true; 
+                        player.deathTimer = 180; 
+                        player.lives--;
+                        matchStats.deaths++; 
+                    }
+                } else if (ep.x < cameraX - 100 || ep.x > cameraX + canvas.width + 100) { enemyProjectiles.splice(i, 1); }
+            }
+        }
+
+        function checkTowerDestroyed(tgt) {
+            tgt.destroyed = true;
+            isTowerTimerRunning = false;
+            createParticles(tgt.x + tgt.w/2, tgt.y + tgt.h/2, "gold", 40);
+            createShockwave(tgt.x + tgt.w/2, tgt.y + tgt.h/2, "gold", 400);
+            matchStats.towers++; 
+            matchStats.score += 1000;
+
+            if (tgt.isBase) { 
+                triggerGameOver("KEMENANGAN MUTLAK! (10 TOWER DIKALAHKAN)"); 
+            } else { 
+                levelUp(); 
+            } 
+        }
+
+        function updateProjectiles() {
+            let validTargets = [...enemies];
+            for (let t of towers) { if (!t.destroyed) validTargets.push({ x: t.x, y: t.y, width: t.w, height: t.h, isTower: true, ref: t, hp: t.hp, maxHp: t.maxHp }); }
+            
+            for (let i = projectiles.length - 1; i >= 0; i--) {
+                let p = projectiles[i]; 
+                p.age++;
+
+                if (p.age < p.homingDelay) {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                } else {
+                    let target = null;
+                    let minDist = Infinity;
+                    for (let tgt of validTargets) {
+                        let dist = Math.sqrt(Math.pow((tgt.x + tgt.width/2) - p.x, 2) + Math.pow((tgt.y + tgt.height/2) - p.y, 2));
+                        if (dist < minDist && dist < 1500) { minDist = dist; target = tgt; }
+                    }
+
+                    if (target) {
+                        let angle = Math.atan2((target.y + target.height / 2) - p.y, (target.x + target.width / 2) - p.x);
+                        p.x += Math.cos(angle) * p.speed; 
+                        p.y += Math.sin(angle) * p.speed; 
+                    } else {
+                        p.x += p.speed;
+                    }
+                }
+                
+                let hitTarget = false;
+                for (let j = validTargets.length - 1; j >= 0; j--) {
+                    let tgt = validTargets[j]; 
+                    if (Math.abs(p.x - (tgt.x + tgt.width/2)) < tgt.width/2 + p.radius && Math.abs(p.y - (tgt.y + tgt.height/2)) < tgt.height/2 + p.radius) {
+                        hitTarget = true;
+                        playSound(tgt.isTower ? 'shoot_heavy' : 'hit');
+                        
+                        projectiles.splice(i, 1); 
+                        if (tgt.isTower) { 
+                            tgt.ref.hp -= p.damage; 
+                            if (tgt.ref.hp <= 0) checkTowerDestroyed(tgt.ref); 
+                        } else { 
+                            let eIdx = enemies.indexOf(tgt);
+                            if (eIdx > -1) { 
+                                enemies[eIdx].hp -= p.damage; 
+                                if (enemies[eIdx].hp <= 0) { enemies.splice(eIdx, 1); matchStats.kills++; matchStats.score += 50; } 
+                            }
+                        }
+                        break; 
+                    }
+                }
+                if (!hitTarget && (p.x > cameraX + canvas.width + 200 || p.x < cameraX - 100)) {
+                    if (projectiles[i]) projectiles.splice(i, 1);
+                }
+            }
+        }
+
+        function updateVFX() {
+            for (let i = particles.length - 1; i >= 0; i--) { 
+                let p = particles[i]; p.x += p.vx; p.y += p.vy; p.alpha -= p.decay; 
+                if (p.alpha <= 0) particles.splice(i, 1); 
+            }
+            for (let i = shockwaves.length - 1; i >= 0; i--) {
+                let sw = shockwaves[i]; sw.radius += sw.speed; sw.alpha -= 0.05;
+                if (sw.alpha <= 0 || sw.radius >= sw.maxRadius) shockwaves.splice(i, 1);
+            }
+            if (gameState === 'PLAYING' && gateYOffset < canvas.height) { gateYOffset += 10; }
+        }
+
+        function updateUI() {
+            let now = Date.now();
+            document.getElementById("playerHP").innerText = `HP Ren: ${Math.max(0, Math.floor(player.hp))} / ${player.maxHp}`;
+            document.getElementById("playerLives").innerText = `Nyawa: ❤️ ${player.lives} / ${player.maxLives}`;
+            
+            let gM = Math.floor(globalMatchTime / 60);
+            let gS = globalMatchTime % 60;
+            document.getElementById("globalMatchTimer").innerText = `Waktu Match: ${gM}:${gS < 10 ? '0' : ''}${gS}`;
+            
+            let timerBox = document.getElementById("towerZoneTimer");
+            if (isTowerTimerRunning) {
+                timerBox.style.display = "block";
+                let tM = Math.floor(currentTowerTimeLeft / 60);
+                let tS = currentTowerTimeLeft % 60;
+                timerBox.innerText = `Batas Waktu Tower ${activeTowerIndex + 1}: ${tM}:${tS < 10 ? '0' : ''}${tS}`;
+            } else {
+                timerBox.style.display = "none";
+            }
+
+            document.getElementById("towerStatus").innerText = `Tower: ${matchStats.towers} / ${TOTAL_TOWERS}`;
+            document.getElementById("scorePreview").innerText = `Poin: ${calculateFinalPoints().toLocaleString()}`;
+            
+            let cd2 = STUN_CD - (now - lastStunTime);
+            if (cd2 <= 0) { document.getElementById("btnSkill2").classList.remove("cooldown"); document.getElementById("cdSkill2").innerText = "READY"; } 
+            else { document.getElementById("btnSkill2").classList.add("cooldown"); document.getElementById("cdSkill2").innerText = (cd2/1000).toFixed(1) + "s"; }
+
+            let cdUlt = ULT_CD - (now - lastUltTime);
+            if (cdUlt <= 0) { document.getElementById("btnUlt").classList.remove("cooldown"); document.getElementById("cdUlt").innerText = "READY"; } 
+            else { document.getElementById("btnUlt").classList.add("cooldown"); document.getElementById("cdUlt").innerText = (cdUlt/1000).toFixed(1) + "s"; }
+        }
+
+        function drawLotusFlower(x, y, radius, type) {
+            ctx.save();
+            ctx.translate(x, y);
+            
+            let primaryColor = "#00ffff";
+            let coreColor = "#ffffff";
+            if (type === 'enhanced') { primaryColor = "#ff8c00"; coreColor = "#ffff00"; }
+            else if (type === 'ultimate') { primaryColor = "#ffd700"; coreColor = "#ffffff"; }
+
+            ctx.fillStyle = primaryColor;
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 1.2;
+
+            for (let i = 0; i < 5; i++) {
+                ctx.rotate((Math.PI * 2) / 5);
+                ctx.beginPath();
+                ctx.ellipse(0, -radius * 0.6, radius * 0.4, radius * 0.8, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+            }
+
+            ctx.fillStyle = coreColor;
+            ctx.beginPath();
+            ctx.arc(0, 0, radius * 0.35, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function drawSpider(e) { 
+            let cx = e.x + e.width / 2; let cy = e.y + e.height / 2; ctx.save();
+            ctx.fillStyle = "#9c27b0"; ctx.strokeStyle = "#e040fb"; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(cx, cy, 14, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = "#ff5252"; ctx.beginPath(); ctx.arc(cx - 5, cy - 3, 2, 0, Math.PI*2); ctx.arc(cx + 5, cy - 3, 2, 0, Math.PI*2); ctx.fill();
+            ctx.restore();
+        }
+
+        function drawEnvironment() {
+            let grad = ctx.createLinearGradient(0, canvas.height/2 - 120, 0, canvas.height/2 + 120);
+            grad.addColorStop(0, "#1c1008");
+            grad.addColorStop(0.5, "#3d2817");
+            grad.addColorStop(1, "#1c1008");
+            ctx.fillStyle = grad; 
+            ctx.fillRect(0, canvas.height/2 - 120, WORLD_WIDTH, 240);
+
+            for(let t of trees) { 
+                ctx.fillStyle = "#111b21"; 
+                ctx.fillRect(t.x - t.size/10, t.y, t.size/5, t.size); 
+                ctx.fillStyle = t.color; 
+                ctx.beginPath(); ctx.arc(t.x, t.y - t.size/2, t.size, 0, Math.PI*2); ctx.fill(); 
+            }
+        }
+
+        function drawTowers() {
+            for (let t of towers) {
+                if (t.destroyed) { ctx.fillStyle = "#1a1a1a"; ctx.fillRect(t.x, t.y + t.h - 20, t.w, 20); continue; }
+                ctx.save(); 
+                let tGrad = ctx.createLinearGradient(t.x, t.y, t.x + t.w, t.y + t.h);
+                tGrad.addColorStop(0, t.color);
+                tGrad.addColorStop(1, "#000000");
+                ctx.fillStyle = tGrad; 
+                ctx.strokeStyle = t.isBase ? "#ffd700" : "#ff4d4d"; 
+                ctx.lineWidth = 2.5;
+                
+                ctx.fillRect(t.x, t.y, t.w, t.h); 
+                ctx.strokeRect(t.x, t.y, t.w, t.h);
+                
+                ctx.fillStyle = "white"; ctx.font = "bold 13px sans-serif"; ctx.textAlign = "center";
+                ctx.fillText(`T${t.id}`, t.x + t.w/2, t.y - 12);
+
+                ctx.fillStyle = "rgba(0,0,0,0.6)"; ctx.fillRect(t.x, t.y - 18, t.w, 6); 
+                ctx.fillStyle = "#00ffcc"; ctx.fillRect(t.x, t.y - 18, (t.hp / t.maxHp) * t.w, 6); 
+                ctx.restore();
+            }
+        }
+
+        function drawCage() {
+            if (gateYOffset > canvas.height) return;
+            ctx.save(); ctx.translate(player.x - 50, player.y - 100 - gateYOffset);
+            ctx.fillStyle = "rgba(0,0,0,0.7)"; ctx.fillRect(0, 0, 160, 250);
+            ctx.strokeStyle = "#00ffff"; ctx.lineWidth = 6; ctx.strokeRect(0, 0, 160, 250); 
+            ctx.restore();
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.save(); ctx.translate(-cameraX, 0);
+            
+            drawEnvironment(); drawTowers();
+            
+            for (let pack of hpPacks) {
+                ctx.save(); ctx.fillStyle = "#00ffaa"; 
+                ctx.shadowBlur = 10; ctx.shadowColor = "#00ffaa";
+                ctx.beginPath(); ctx.arc(pack.x, pack.y, pack.radius, 0, Math.PI*2); ctx.fill();
+                ctx.restore();
+            }
+            
+            for (let sw of shockwaves) {
+                ctx.save();
+                ctx.globalAlpha = sw.alpha;
+                ctx.strokeStyle = sw.color;
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            for (let p of particles) { 
+                ctx.save(); ctx.globalAlpha = p.alpha; ctx.fillStyle = p.color; 
+                ctx.beginPath(); ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2); ctx.fill(); ctx.restore(); 
+            }
+            for (let ep of enemyProjectiles) { 
+                ctx.save(); ctx.fillStyle = "#ff4d4d"; ctx.beginPath(); ctx.arc(ep.x, ep.y, ep.radius, 0, Math.PI*2); ctx.fill(); ctx.restore(); 
+            }
+            
+            for (let p of projectiles) { 
+                drawLotusFlower(p.x, p.y, p.radius, p.type);
+            }
+            
+            for (let e of enemies) { drawSpider(e); }
+
+            if (!player.isDead) {
+                if (imageLoaded) ctx.drawImage(playerImg, player.x, player.y, player.width, player.height); 
+                else { ctx.fillStyle = "#00ffff"; ctx.fillRect(player.x, player.y, player.width, player.height); }
+
+                ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(player.x, player.y + player.height + 6, player.width, 6);
+                ctx.fillStyle = "#00ffcc"; ctx.fillRect(player.x, player.y + player.height + 6, (player.hp / player.maxHp) * player.width, 6);
+            }
+
+            if (gameState === 'START' || gameState === 'COUNTDOWN' || gateYOffset < canvas.height) { drawCage(); }
+            ctx.restore(); 
+        }
+
+        function gameLoop() { 
+            frames++; 
+            handlePlayerAction(); 
+            handleRespawn(); 
+            updateEnvironment(); 
+            updateProjectiles(); 
+            updateVFX(); 
+            updateUI(); 
+            draw(); 
+            requestAnimationFrame(gameLoop); 
+        }
+        
+        gameLoop();
+    </script>
+</body>
+</html>
